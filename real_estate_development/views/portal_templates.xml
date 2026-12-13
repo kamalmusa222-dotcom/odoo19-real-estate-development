@@ -1,0 +1,813 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Entry on /my -->
+    <template id="portal_my_home_red" name="Development Projects" customize_show="True" inherit_id="portal.portal_my_home" priority="35">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="portal_client_category_enable" t-value="True"/>
+        </xpath>
+        <div id="portal_client_category" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/real_estate_development/static/description/icon.png'"/>
+                <t t-set="title">Development Projects</t>
+                <t t-set="url" t-value="'/my/red'"/>
+                <t t-set="text">Projects, certificates, inspections, submittals and NCRs awaiting you</t>
+                <t t-set="placeholder_count" t-value="'red_action_count'"/>
+                <t t-set="config_card" t-value="True"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="portal_breadcrumbs_red" name="Portal layout: development entries" inherit_id="portal.portal_breadcrumbs" priority="35">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <t t-if="page_name and page_name.startswith('red')">
+                <li t-if="page_name == 'red'" class="breadcrumb-item active">Development Projects</li>
+                <t t-else="">
+                    <li class="breadcrumb-item"><a href="/my/red">Development Projects</a></li>
+                    <li t-if="page_name == 'red_project'" class="breadcrumb-item active" t-esc="project.name"/>
+                    <t t-else="">
+                        <li class="breadcrumb-item"><a t-attf-href="/my/red/project/#{project.id}" t-esc="project.name"/></li>
+                        <li t-if="page_name == 'red_record'" class="breadcrumb-item active" t-esc="record.name"/>
+                        <li t-else="" class="breadcrumb-item active">New</li>
+                    </t>
+                </t>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Shared pieces -->
+    <template id="red_flash" name="Development portal: flash message">
+        <div t-if="red_flash" t-attf-class="alert alert-#{red_flash['level']} alert-dismissible fade show o_red_flash" role="alert">
+            <i t-attf-class="fa #{'fa-check-circle' if red_flash['level'] == 'success' else 'fa-info-circle'} me-2"/>
+            <t t-esc="red_flash['message']"/>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"/>
+        </div>
+    </template>
+
+    <template id="red_role_chip" name="Development portal: role chip">
+        <span t-if="role == 'consultant'" class="o_red_chip o_red_chip_consultant"><i class="fa fa-compass me-1"/>Consultant</span>
+        <span t-else="" class="o_red_chip o_red_chip_contractor"><i class="fa fa-wrench me-1"/>Contractor</span>
+    </template>
+
+    <template id="red_ring" name="Development portal: progress ring">
+        <div class="o_red_ring" t-attf-style="--p: #{int(value or 0)}" t-att-title="label">
+            <span><t t-esc="int(value or 0)"/><small>%</small></span>
+        </div>
+    </template>
+
+    <template id="red_doc_table" name="Development portal: documents table">
+        <div t-if="not docs" class="o_red_empty">
+            <i t-attf-class="fa #{red_kind_icons[kind]} fa-2x mb-2"/>
+            <p class="mb-0">Nothing here yet.</p>
+        </div>
+        <div t-else="" class="table-responsive">
+            <table class="table o_red_table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Subject</th>
+                        <th t-if="role == 'consultant'">Contractor</th>
+                        <th>Date</th>
+                        <th class="text-end">Details</th>
+                        <th class="text-end">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="docs" t-as="rec" class="o_red_row" t-att-data-href="'/my/red/%s/%s' % (kind, rec.id)">
+                        <td><a t-attf-href="/my/red/#{kind}/#{rec.id}" class="fw-semibold" t-esc="rec.name"/></td>
+                        <td class="o_red_subject">
+                            <t t-if="kind == 'certificate'">Certificate No. <t t-esc="rec.number"/> · <t t-esc="rec.contract_id.title"/></t>
+                            <t t-elif="kind == 'daily'"><t t-esc="(rec.work_done or '')[:70]"/></t>
+                            <t t-elif="kind == 'ir'"><span t-field="rec.discipline"/> · <t t-esc="rec.location"/></t>
+                            <t t-else=""><t t-esc="rec.title"/></t>
+                        </td>
+                        <td t-if="role == 'consultant'" t-esc="rec.partner_id.name"/>
+                        <td class="text-nowrap">
+                            <t t-if="kind == 'ir'"><span t-field="rec.requested_datetime" t-options="{'widget': 'date'}"/></t>
+                            <t t-elif="kind == 'submittal'"><span t-field="rec.date_submitted"/></t>
+                            <t t-else=""><span t-field="rec.date"/></t>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <t t-if="kind == 'certificate'"><span t-field="rec.net_amount"/></t>
+                            <t t-elif="kind == 'variation'"><span t-field="rec.amount"/></t>
+                            <t t-elif="kind == 'daily'"><t t-esc="rec.manpower"/> <i class="fa fa-users text-muted"/></t>
+                            <t t-elif="kind in ('ir', 'submittal')">Rev. <t t-esc="rec.revision"/></t>
+                            <t t-elif="kind == 'ncr'"><span t-field="rec.severity"/></t>
+                        </td>
+                        <td class="text-end">
+                            <span t-attf-class="badge rounded-pill text-bg-#{red_tone(rec.state)}" t-esc="red_state_label(rec)"/>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </template>
+
+    <!-- Home -->
+    <template id="portal_red_home" name="Development Projects">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <div class="o_red">
+                <t t-call="real_estate_development.red_flash"/>
+                <section class="o_red_hero">
+                    <div class="o_red_hero_text">
+                        <span class="o_red_eyebrow">Real Estate Development Portal</span>
+                        <h1>Welcome, <t t-esc="partner.name"/></h1>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <t t-foreach="roles" t-as="role"><t t-call="real_estate_development.red_role_chip"/></t>
+                        </div>
+                    </div>
+                    <div class="o_red_hero_stats">
+                        <div><b t-esc="len(projects)"/><span>Projects</span></div>
+                        <div t-att-class="'o_red_hot' if inbox_count else ''"><b t-esc="inbox_count"/><span>Awaiting you</span></div>
+                        <div><b t-esc="sum(s['ncr'] for s in stats.values())"/><span>Open NCRs</span></div>
+                    </div>
+                </section>
+
+                <div t-if="registration" t-attf-class="o_red_card o_red_reg_status o_red_reg_#{registration.state} mt-4">
+                    <div class="o_red_reg_icon">
+                        <i t-attf-class="fa #{'fa-hourglass-half' if registration.state == 'pending' else 'fa-check' if registration.state == 'approved' else 'fa-times'}"/>
+                    </div>
+                    <div class="flex-grow-1">
+                        <span class="o_red_eyebrow text-muted">Registration <t t-esc="registration.name"/> · <span t-field="registration.party_type"/></span>
+                        <t t-if="registration.state == 'pending'">
+                            <h4>Your registration is under review</h4>
+                            <p class="mb-0">The developer's management is reviewing <b t-esc="registration.company_name"/>. You will be notified by e-mail once it is approved.</p>
+                        </t>
+                        <t t-elif="registration.state == 'approved'">
+                            <h4>Your company is approved</h4>
+                            <p class="mb-0">Your projects will appear here as soon as a contract with your company is activated.</p>
+                        </t>
+                        <t t-else="">
+                            <h4>Your registration was not accepted</h4>
+                            <p class="mb-0"><t t-esc="registration.reject_reason"/></p>
+                        </t>
+                    </div>
+                </div>
+                <div t-if="not projects and not registration" class="o_red_empty o_red_card mt-4">
+                    <i class="fa fa-building-o fa-3x mb-3"/>
+                    <h4>No project yet</h4>
+                    <p class="mb-0">Your projects appear here as soon as the developer activates your contract.</p>
+                </div>
+
+                <div t-if="projects" class="row g-4 mt-1">
+                    <div class="col-lg-8">
+                        <h4 class="o_red_section_title">My Projects</h4>
+                        <div class="row g-3">
+                            <div t-foreach="projects" t-as="project" class="col-md-6">
+                                <t t-set="role" t-value="scope[project]"/>
+                                <a t-attf-href="/my/red/project/#{project.id}" class="o_red_project_card o_red_card">
+                                    <div class="o_red_cover" t-att-style="project.image_512 and 'background-image: url(/my/red/project/%s/cover)' % project.id">
+                                        <i t-if="not project.image_512" class="fa fa-building"/>
+                                        <span class="o_red_cover_stage" t-field="project.state"/>
+                                    </div>
+                                    <div class="p-3">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <div>
+                                                <h5 class="mb-1" t-esc="project.name"/>
+                                                <div class="text-muted small"><t t-esc="project.code"/><t t-if="project.city"> · <t t-esc="project.city"/></t></div>
+                                            </div>
+                                            <t t-call="real_estate_development.red_ring">
+                                                <t t-set="value" t-value="project.progress"/>
+                                                <t t-set="label">Actual progress</t>
+                                            </t>
+                                        </div>
+                                        <div class="o_red_bar mt-3" title="Planned progress">
+                                            <span t-attf-style="width: #{int(project.planned_progress)}%"/>
+                                        </div>
+                                        <div class="d-flex justify-content-between small text-muted mt-1">
+                                            <span>Planned <t t-esc="int(project.planned_progress)"/>%</span>
+                                            <span t-if="project.date_end">Due <span t-field="project.date_end"/></span>
+                                        </div>
+                                        <div class="d-flex flex-wrap gap-2 mt-3">
+                                            <t t-call="real_estate_development.red_role_chip"/>
+                                            <span t-if="stats[project.id]['pending']" class="o_red_chip o_red_chip_hot">
+                                                <i class="fa fa-bell me-1"/><t t-esc="stats[project.id]['pending']"/> pending
+                                            </span>
+                                            <span t-if="stats[project.id]['ncr']" class="o_red_chip o_red_chip_danger">
+                                                <i class="fa fa-exclamation-triangle me-1"/><t t-esc="stats[project.id]['ncr']"/> NCR
+                                            </span>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <h4 class="o_red_section_title">Awaiting Your Action</h4>
+                        <div class="o_red_card o_red_inbox">
+                            <div t-if="not inbox" class="o_red_empty">
+                                <i class="fa fa-check-circle fa-2x mb-2 text-success"/>
+                                <p class="mb-0">All caught up.</p>
+                            </div>
+                            <a t-foreach="inbox" t-as="item" t-attf-href="/my/red/#{item[0]}/#{item[1].id}" class="o_red_inbox_item">
+                                <span t-attf-class="o_red_inbox_icon text-bg-#{red_tone(item[1].state)}"><i t-attf-class="fa #{red_kind_icons[item[0]]}"/></span>
+                                <span class="flex-grow-1 min-w-0">
+                                    <span class="d-block fw-semibold text-truncate"><t t-esc="item[1].name"/> · <t t-esc="red_state_label(item[1])"/></span>
+                                    <span class="d-block small text-muted text-truncate"><t t-esc="item[1].project_id.name"/> · <t t-esc="item[1].partner_id.name"/></span>
+                                </span>
+                                <i class="fa fa-angle-right text-muted"/>
+                            </a>
+                            <div t-if="inbox_count &gt; len(inbox)" class="small text-muted text-center p-2">
+                                + <t t-esc="inbox_count - len(inbox)"/> more inside the projects
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Project -->
+    <template id="portal_red_project" name="Development Project">
+        <t t-call="portal.portal_layout">
+            <div class="o_red">
+                <t t-call="real_estate_development.red_flash"/>
+                <section class="o_red_hero o_red_hero_project" t-att-style="project.image_512 and '--red-cover: url(/my/red/project/%s/cover)' % project.id">
+                    <div class="o_red_hero_text">
+                        <span class="o_red_eyebrow"><t t-esc="project.code"/> · <span t-field="project.project_type"/></span>
+                        <h1 t-esc="project.name"/>
+                        <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+                            <t t-call="real_estate_development.red_role_chip"/>
+                            <span class="o_red_chip"><i class="fa fa-flag me-1"/><span t-field="project.state"/></span>
+                            <span t-attf-class="o_red_chip o_red_status_#{project.schedule_status}"><i class="fa fa-clock-o me-1"/><t t-esc="status_label"/></span>
+                            <span t-if="project.city" class="o_red_chip"><i class="fa fa-map-marker me-1"/><t t-esc="project.city"/></span>
+                        </div>
+                    </div>
+                    <div class="o_red_hero_rings">
+                        <div class="text-center">
+                            <t t-call="real_estate_development.red_ring">
+                                <t t-set="value" t-value="project.progress"/>
+                                <t t-set="label">Actual progress</t>
+                            </t>
+                            <small>Actual</small>
+                        </div>
+                        <div class="text-center o_red_ring_planned">
+                            <t t-call="real_estate_development.red_ring">
+                                <t t-set="value" t-value="project.planned_progress"/>
+                                <t t-set="label">Planned progress</t>
+                            </t>
+                            <small>Planned</small>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="o_red_actionbar">
+                    <span class="text-muted small me-auto">
+                        <t t-if="project.date_start"><span t-field="project.date_start"/> → <span t-field="project.date_end"/></t>
+                    </span>
+                    <t t-if="role == 'contractor'">
+                        <a t-attf-href="/my/red/daily/new?project_id=#{project.id}" class="btn btn-sm btn-primary"><i class="fa fa-plus me-1"/>Daily Report</a>
+                        <a t-attf-href="/my/red/ir/new?project_id=#{project.id}" class="btn btn-sm btn-outline-primary"><i class="fa fa-search me-1"/>Inspection Request</a>
+                        <a t-attf-href="/my/red/submittal/new?project_id=#{project.id}" class="btn btn-sm btn-outline-primary"><i class="fa fa-upload me-1"/>Submittal</a>
+                        <a t-if="my_contracts" t-attf-href="/my/red/certificate/new?project_id=#{project.id}" class="btn btn-sm btn-outline-primary"><i class="fa fa-file-text-o me-1"/>Payment Certificate</a>
+                        <a t-if="my_contracts" t-attf-href="/my/red/variation/new?project_id=#{project.id}" class="btn btn-sm btn-outline-primary"><i class="fa fa-random me-1"/>Variation Request</a>
+                    </t>
+                    <t t-if="role == 'consultant'">
+                        <a t-attf-href="/my/red/ncr/new?project_id=#{project.id}" class="btn btn-sm btn-danger"><i class="fa fa-exclamation-triangle me-1"/>Issue NCR</a>
+                    </t>
+                </div>
+
+                <ul class="nav o_red_tabs" role="tablist">
+                    <li class="nav-item">
+                        <a t-attf-class="nav-link #{'active' if tab == 'overview' else ''}" data-bs-toggle="tab" href="#red_tab_overview" role="tab">
+                            <i class="fa fa-th-large me-1"/>Overview
+                        </a>
+                    </li>
+                    <li t-foreach="['certificate', 'variation', 'daily', 'ir', 'submittal', 'ncr']" t-as="kind" class="nav-item">
+                        <a t-attf-class="nav-link #{'active' if tab == kind else ''}" data-bs-toggle="tab" t-attf-href="#red_tab_#{kind}" role="tab">
+                            <i t-attf-class="fa #{red_kind_icons[kind]} me-1"/><t t-esc="red_kind_labels[kind]"/>
+                            <span t-if="documents[kind]" class="badge rounded-pill text-bg-light ms-1" t-esc="len(documents[kind])"/>
+                        </a>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div t-attf-class="tab-pane fade #{'show active' if tab == 'overview' else ''}" id="red_tab_overview" role="tabpanel">
+                        <div class="row g-4">
+                            <div class="col-lg-7">
+                                <div class="o_red_card p-3 h-100">
+                                    <h5 class="o_red_card_title"><i class="fa fa-tasks me-2"/>Phases</h5>
+                                    <div t-if="not project.phase_ids" class="text-muted">No phase defined yet.</div>
+                                    <div t-foreach="project.phase_ids" t-as="phase" class="o_red_phase">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="fw-semibold" t-esc="phase.name"/>
+                                            <span class="text-muted small"><t t-esc="int(phase.progress)"/>%</span>
+                                        </div>
+                                        <div t-attf-class="o_red_bar o_red_bar_#{phase.state}"><span t-attf-style="width: #{int(phase.progress)}%"/></div>
+                                        <div t-if="phase.date_start" class="small text-muted"><span t-field="phase.date_start"/> → <span t-field="phase.date_end"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-5">
+                                <div class="o_red_card p-3 h-100">
+                                    <h5 class="o_red_card_title"><i class="fa fa-handshake-o me-2"/>Contracts</h5>
+                                    <div t-foreach="contracts" t-as="contract" class="o_red_contract">
+                                        <div class="d-flex justify-content-between gap-2">
+                                            <div class="min-w-0">
+                                                <div class="fw-semibold text-truncate" t-esc="contract.title"/>
+                                                <div class="small text-muted"><t t-esc="contract.name"/> · <t t-esc="contract.partner_id.name"/></div>
+                                            </div>
+                                            <span class="o_red_chip" t-field="contract.contract_type"/>
+                                        </div>
+                                        <div class="o_red_bar mt-2"><span t-attf-style="width: #{min(100, int(contract.progress_percent))}%"/></div>
+                                        <div class="d-flex justify-content-between small mt-1">
+                                            <span>Certified <span t-field="contract.certified_amount"/></span>
+                                            <span class="fw-semibold" t-field="contract.revised_amount"/>
+                                        </div>
+                                    </div>
+                                    <div t-if="not contracts" class="text-muted">No contract.</div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="o_red_kpis">
+                                    <div t-foreach="['certificate', 'variation', 'daily', 'ir', 'submittal', 'ncr']" t-as="kind" class="o_red_kpi">
+                                        <i t-attf-class="fa #{red_kind_icons[kind]}"/>
+                                        <b t-esc="len(documents[kind])"/>
+                                        <span t-esc="red_kind_labels[kind]"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div t-foreach="['certificate', 'variation', 'daily', 'ir', 'submittal', 'ncr']" t-as="kind"
+                         t-attf-class="tab-pane fade #{'show active' if tab == kind else ''}" t-attf-id="red_tab_#{kind}" role="tabpanel">
+                        <div class="o_red_card">
+                            <t t-set="docs" t-value="documents[kind]"/>
+                            <t t-call="real_estate_development.red_doc_table"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Document -->
+    <template id="portal_red_record" name="Development Document">
+        <t t-call="portal.portal_layout">
+            <div class="o_red">
+                <t t-call="real_estate_development.red_flash"/>
+                <section class="o_red_doc_head o_red_card">
+                    <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+                        <div>
+                            <span class="o_red_eyebrow text-muted"><i t-attf-class="fa #{red_kind_icons[kind]} me-1"/><t t-esc="red_kind_labels[kind]"/></span>
+                            <h2 class="mb-1">
+                                <t t-esc="record.name"/>
+                                <small t-if="'title' in record._fields" class="text-muted fw-normal"> · <t t-esc="record.title"/></small>
+                            </h2>
+                            <div class="small text-muted">
+                                <a t-attf-href="/my/red/project/#{project.id}?tab=#{kind}"><t t-esc="project.name"/></a>
+                                · <t t-esc="record.partner_id.name"/>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center">
+                            <a t-if="kind == 'certificate'" t-attf-href="/my/red/certificate/#{record.id}/pdf" target="_blank" class="btn btn-light btn-sm">
+                                <i class="fa fa-file-pdf-o me-1"/>PDF
+                            </a>
+                            <span t-attf-class="badge fs-6 rounded-pill text-bg-#{red_tone(record.state)}" t-esc="red_state_label(record)"/>
+                        </div>
+                    </div>
+                    <ol class="o_red_steps">
+                        <li t-foreach="steps" t-as="step"
+                            t-attf-class="#{'done' if step['done'] else ''} #{'current o_red_tone_%s' % step['tone'] if step['current'] else ''}">
+                            <span class="o_red_step_dot"><i t-if="step['done']" class="fa fa-check"/></span>
+                            <span class="o_red_step_label" t-esc="step['label']"/>
+                        </li>
+                    </ol>
+                </section>
+
+                <div class="row g-4 mt-0">
+                    <div class="col-lg-8">
+                        <!-- Certificate quantities -->
+                        <div t-if="kind == 'certificate'" class="o_red_card mb-4">
+                            <div class="d-flex justify-content-between align-items-center p-3 pb-0">
+                                <h5 class="o_red_card_title mb-0"><i class="fa fa-list me-2"/>Work Done</h5>
+                                <a t-if="can_edit_lines" t-attf-href="/my/red/certificate/#{record.id}/edit" class="btn btn-sm btn-outline-primary">
+                                    <i class="fa fa-pencil me-1"/>Edit Quantities
+                                </a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table o_red_table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th class="text-end">Contract</th>
+                                            <th class="text-end">Previous</th>
+                                            <th class="text-end">This Period</th>
+                                            <th class="text-end">Cumulative</th>
+                                            <th class="text-end">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="record.line_ids" t-as="line">
+                                            <td><span class="text-muted me-1" t-esc="line.code"/><t t-esc="line.name"/> <small class="text-muted">(<t t-esc="line.uom"/>)</small></td>
+                                            <td class="text-end" t-esc="'%g' % line.contract_qty"/>
+                                            <td class="text-end" t-esc="'%g' % line.previous_qty"/>
+                                            <td class="text-end fw-semibold" t-esc="'%g' % line.current_qty"/>
+                                            <td class="text-end"><t t-esc="'%g' % line.cumulative_qty"/> <small class="text-muted">(<t t-esc="int(line.cumulative_percent)"/>%)</small></td>
+                                            <td class="text-end"><span t-field="line.current_amount"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="o_red_card p-3 mb-4">
+                            <h5 class="o_red_card_title"><i class="fa fa-info-circle me-2"/>Details</h5>
+                            <dl class="o_red_details">
+                                <t t-foreach="detail_fields" t-as="fname">
+                                    <dt t-esc="red_label(record, fname)"/>
+                                    <dd><t t-if="record[fname]" t-out="red_display(record, fname)"/><span t-else="" class="text-muted">-</span></dd>
+                                </t>
+                            </dl>
+                        </div>
+
+                        <div t-if="attachments" class="o_red_card p-3 mb-4">
+                            <h5 class="o_red_card_title"><i class="fa fa-paperclip me-2"/>Files</h5>
+                            <div class="o_red_files_grid">
+                                <a t-foreach="attachments" t-as="att" t-attf-href="/my/red/file/#{att.id}" target="_blank" class="o_red_file">
+                                    <img t-if="(att.mimetype or '').startswith('image/')" t-attf-src="/my/red/file/#{att.id}" loading="lazy" t-att-alt="att.name"/>
+                                    <span t-else="" class="o_red_file_icon"><i t-attf-class="fa #{'fa-file-pdf-o' if att.mimetype == 'application/pdf' else 'fa-file-o'}"/></span>
+                                    <span class="o_red_file_name" t-esc="att.name"/>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="o_red_card p-3" id="red-discussion">
+                            <h5 class="o_red_card_title"><i class="fa fa-comments-o me-2"/>Discussion</h5>
+                            <div class="o_red_thread">
+                                <div t-if="not messages" class="text-muted small mb-3">No message yet.</div>
+                                <div t-foreach="messages" t-as="msg" t-attf-class="o_red_msg #{'o_red_msg_mine' if msg.author_id == request.env.user.partner_id else ''}">
+                                    <img class="o_red_avatar" t-attf-src="/web/image/res.partner/#{msg.author_id.id}/avatar_128" alt=""/>
+                                    <div class="o_red_bubble">
+                                        <div class="small text-muted mb-1">
+                                            <b t-esc="msg.author_id.name"/> · <span t-field="msg.date" t-options="{'widget': 'datetime'}"/>
+                                        </div>
+                                        <div t-out="msg.body"/>
+                                        <div t-if="msg.attachment_ids" class="mt-1 d-flex flex-wrap gap-1">
+                                            <a t-foreach="msg.attachment_ids" t-as="att" t-attf-href="/my/red/file/#{att.id}" target="_blank" class="o_red_chip">
+                                                <i class="fa fa-paperclip me-1"/><t t-esc="att.name"/>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <form t-attf-action="/my/red/#{kind}/#{record.id}/comment" method="post" enctype="multipart/form-data" class="o_red_compose">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <textarea name="message" class="form-control" rows="2" placeholder="Write a message..."/>
+                                <div class="d-flex justify-content-between align-items-center mt-2 gap-2">
+                                    <label class="btn btn-light btn-sm mb-0 o_red_files">
+                                        <i class="fa fa-paperclip me-1"/><span>Attach files</span>
+                                        <input type="file" name="attachments" multiple="multiple" class="d-none"/>
+                                    </label>
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-paper-plane me-1"/>Send</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div t-if="actions" class="o_red_card o_red_action_card p-3 mb-4">
+                            <h5 class="o_red_card_title"><i class="fa fa-bolt me-2"/>Your Action</h5>
+                            <form t-attf-action="/my/red/#{kind}/#{record.id}/do" method="post" enctype="multipart/form-data" class="o_red_action_form">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <label class="form-label small text-muted" for="red_comment">
+                                    <t t-if="kind == 'ncr' and role == 'contractor'">Corrective action</t>
+                                    <t t-else="">Comment</t>
+                                </label>
+                                <textarea id="red_comment" name="comment" class="form-control mb-2" rows="4"
+                                          t-att-placeholder="'Required for: ' + ', '.join(a['label'] for a in actions if a['needs_comment']) if any(a['needs_comment'] for a in actions) else ''"/>
+                                <div class="invalid-feedback mb-2">A comment is required for this action.</div>
+                                <label class="btn btn-light btn-sm w-100 mb-3 o_red_files">
+                                    <i class="fa fa-paperclip me-1"/><span>Attach files</span>
+                                    <input type="file" name="attachments" multiple="multiple" class="d-none"/>
+                                </label>
+                                <div class="d-grid gap-2">
+                                    <button t-foreach="actions" t-as="act" type="submit" name="action" t-att-value="act['key']"
+                                            t-attf-class="btn btn-#{act['style']}" t-att-data-needs-comment="'1' if act['needs_comment'] else None">
+                                        <t t-esc="act['label']"/>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div t-if="kind == 'certificate'" class="o_red_card p-3 mb-4">
+                            <h5 class="o_red_card_title"><i class="fa fa-calculator me-2"/>Summary</h5>
+                            <table class="table table-sm o_red_summary mb-0">
+                                <tr><td>Previously certified</td><td class="text-end"><span t-field="record.previous_gross"/></td></tr>
+                                <tr><td>Work done this period</td><td class="text-end fw-semibold"><span t-field="record.gross_amount"/></td></tr>
+                                <tr><td>Retention (<t t-esc="record.contract_id.retention_percent"/>%)</td><td class="text-end">- <span t-field="record.retention_amount"/></td></tr>
+                                <tr><td>Advance recovery</td><td class="text-end">- <span t-field="record.advance_recovery_amount"/></td></tr>
+                                <tr><td>VAT (<t t-esc="record.contract_id.tax_percent"/>%)</td><td class="text-end"><span t-field="record.tax_amount"/></td></tr>
+                                <tr class="o_red_total"><td>Net payable</td><td class="text-end"><span t-field="record.net_amount"/></td></tr>
+                            </table>
+                            <div class="mt-3">
+                                <div class="d-flex justify-content-between small"><span>Contract progress</span><span><t t-esc="int(record.cumulative_percent)"/>%</span></div>
+                                <div class="o_red_bar"><span t-attf-style="width: #{min(100, int(record.cumulative_percent))}%"/></div>
+                            </div>
+                        </div>
+
+                        <div class="o_red_card p-3">
+                            <h5 class="o_red_card_title"><i class="fa fa-clock-o me-2"/>Record</h5>
+                            <dl class="o_red_details o_red_details_compact">
+                                <dt>Project</dt><dd t-esc="project.name"/>
+                                <dt>Contractor</dt><dd t-esc="record.partner_id.name"/>
+                                <dt>Created by</dt><dd t-esc="record.create_uid.name"/>
+                                <dt>Created on</dt><dd><span t-field="record.create_date"/></dd>
+                                <dt>Last update</dt><dd><span t-field="record.write_date"/></dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- New document forms -->
+    <template id="portal_red_new" name="Development: new document">
+        <t t-call="portal.portal_layout">
+            <t t-set="certificate" t-value="certificate if certificate else None"/>
+            <div class="o_red">
+                <t t-call="real_estate_development.red_flash"/>
+                <section class="o_red_doc_head o_red_card">
+                    <span class="o_red_eyebrow text-muted"><i t-attf-class="fa #{red_kind_icons[kind]} me-1"/><t t-esc="project.name"/></span>
+                    <h2 class="mb-0">
+                        <t t-if="kind == 'certificate'"><t t-if="certificate">Edit <t t-esc="certificate.name"/></t><t t-else="">New Payment Certificate</t></t>
+                        <t t-elif="kind == 'variation'">Variation Order Request</t>
+                        <t t-elif="kind == 'daily'">Daily Site Report</t>
+                        <t t-elif="kind == 'ir'">Inspection Request</t>
+                        <t t-elif="kind == 'submittal'">New Submittal</t>
+                        <t t-elif="kind == 'ncr'">Issue a Non-Conformance Report</t>
+                    </h2>
+                </section>
+
+                <form t-att-action="'/my/red/certificate/%s/edit' % certificate.id if certificate else '/my/red/%s/new' % kind"
+                      method="post" enctype="multipart/form-data"
+                      t-attf-class="o_red_card p-3 p-md-4 mt-4 o_red_form #{'o_red_cert_form' if kind == 'certificate' else ''}"
+                      t-att-data-retention="contract and contract.retention_percent or 0"
+                      t-att-data-advance="contract and contract.advance_recovery_percent or 0"
+                      t-att-data-tax="contract and contract.tax_percent or 0">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="project_id" t-att-value="project.id"/>
+
+                    <!-- Contract selector -->
+                    <div t-if="kind in ('certificate', 'variation')" class="mb-3">
+                        <label class="form-label" for="red_contract">Contract</label>
+                        <t t-if="certificate">
+                            <input type="text" class="form-control" disabled="disabled" t-att-value="contract.display_name"/>
+                        </t>
+                        <select t-else="" id="red_contract" name="contract_id" class="form-select o_red_contract_select" required="required"
+                                t-att-data-url="'/my/red/%s/new?project_id=%s&amp;contract_id=' % (kind, project.id)">
+                            <option t-foreach="contracts" t-as="c" t-att-value="c.id" t-att-selected="c == contract" t-esc="c.display_name"/>
+                        </select>
+                    </div>
+
+                    <!-- Payment certificate -->
+                    <t t-if="kind == 'certificate'">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="period_start">Period from</label>
+                                <input type="date" id="period_start" name="period_start" class="form-control" t-att-value="certificate and certificate.period_start"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="period_end">Period to</label>
+                                <input type="date" id="period_end" name="period_end" class="form-control" t-att-value="certificate and certificate.period_end or today"/>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table o_red_table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Item</th>
+                                        <th class="text-end">Contract Qty</th>
+                                        <th class="text-end">Unit Price</th>
+                                        <th class="text-end">Previous</th>
+                                        <th class="text-end" style="width: 140px;">This Period</th>
+                                        <th class="text-end">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="boq" t-as="row">
+                                        <td><span class="text-muted me-1" t-esc="row['line'].code"/><t t-esc="row['line'].name"/> <small class="text-muted">(<t t-esc="row['line'].uom"/>)</small></td>
+                                        <td class="text-end" t-esc="'%g' % row['line'].quantity"/>
+                                        <td class="text-end"><span t-field="row['line'].unit_price"/></td>
+                                        <td class="text-end" t-esc="'%g' % row['previous']"/>
+                                        <td>
+                                            <input type="number" step="any" min="0" t-att-max="row['remaining']" t-attf-name="qty_#{row['line'].id}"
+                                                   class="form-control form-control-sm text-end o_red_qty" t-att-value="row['current'] or None"
+                                                   t-att-data-price="row['line'].unit_price" placeholder="0"/>
+                                        </td>
+                                        <td class="text-end o_red_line_amount">0.00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="row justify-content-end">
+                            <div class="col-md-6 col-lg-5">
+                                <table class="table table-sm o_red_summary">
+                                    <tr><td>Work done this period</td><td class="text-end fw-semibold" data-red-total="gross">0.00</td></tr>
+                                    <tr><td>Retention (<t t-esc="contract.retention_percent"/>%)</td><td class="text-end" data-red-total="retention">0.00</td></tr>
+                                    <tr><td>Advance recovery (<t t-esc="contract.advance_recovery_percent"/>%)</td><td class="text-end" data-red-total="advance">0.00</td></tr>
+                                    <tr><td>VAT (<t t-esc="contract.tax_percent"/>%)</td><td class="text-end" data-red-total="tax">0.00</td></tr>
+                                    <tr class="o_red_total"><td>Net payable (estimate)</td><td class="text-end" data-red-total="net">0.00</td></tr>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="note">Note to the consultant</label>
+                            <textarea id="note" name="note" class="form-control" rows="2" t-esc="certificate and certificate.note or ''"/>
+                        </div>
+                    </t>
+
+                    <!-- Variation order -->
+                    <t t-if="kind == 'variation'">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label" for="title">Subject</label>
+                                <input type="text" id="title" name="title" class="form-control" required="required"/>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="reason">Reason</label>
+                                <select id="reason" name="reason" class="form-select">
+                                    <option t-foreach="sel('red.variation.order', 'reason')" t-as="o" t-att-value="o[0]" t-esc="o[1]"/>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="amount">Amount (negative for omissions)</label>
+                                <input type="number" step="any" id="amount" name="amount" class="form-control"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="extension_days">Time extension (days)</label>
+                                <input type="number" min="0" id="extension_days" name="extension_days" class="form-control"/>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="description">Justification</label>
+                                <textarea id="description" name="description" class="form-control" rows="4" required="required"/>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Daily report -->
+                    <t t-if="kind == 'daily'">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label" for="date">Date</label>
+                                <input type="date" id="date" name="date" class="form-control" t-att-value="today" required="required"/>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="weather">Weather</label>
+                                <select id="weather" name="weather" class="form-select">
+                                    <option t-foreach="sel('red.daily.report', 'weather')" t-as="o" t-att-value="o[0]" t-esc="o[1]"/>
+                                </select>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label" for="temperature">Temp. °C</label>
+                                <input type="number" id="temperature" name="temperature" class="form-control"/>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label" for="manpower">Workers</label>
+                                <input type="number" min="0" id="manpower" name="manpower" class="form-control" required="required"/>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label class="form-label" for="engineers">Engineers</label>
+                                <input type="number" min="0" id="engineers" name="engineers" class="form-control"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="work_done">Work done today</label>
+                                <textarea id="work_done" name="work_done" class="form-control" rows="4" required="required"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="work_planned">Planned for tomorrow</label>
+                                <textarea id="work_planned" name="work_planned" class="form-control" rows="4"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="equipment">Equipment on site</label>
+                                <textarea id="equipment" name="equipment" class="form-control" rows="2"/>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="issues">Issues / delays</label>
+                                <textarea id="issues" name="issues" class="form-control" rows="2"/>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" for="safety_incidents">Safety incidents</label>
+                                <input type="number" min="0" id="safety_incidents" name="safety_incidents" class="form-control" value="0"/>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Inspection request -->
+                    <t t-if="kind == 'ir'">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="discipline">Discipline</label>
+                                <select id="discipline" name="discipline" class="form-select">
+                                    <option t-foreach="sel('red.inspection.request', 'discipline')" t-as="o" t-att-value="o[0]" t-esc="o[1]"/>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="location">Location / zone</label>
+                                <input type="text" id="location" name="location" class="form-control" required="required" placeholder="e.g. Tower B - Level 3 slab"/>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="requested_datetime">Requested inspection time</label>
+                                <input type="datetime-local" id="requested_datetime" name="requested_datetime" class="form-control" t-att-value="now_local" required="required"/>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="description">Work to inspect</label>
+                                <textarea id="description" name="description" class="form-control" rows="4" required="required"/>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Submittal -->
+                    <t t-if="kind == 'submittal'">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="title">Title</label>
+                                <input type="text" id="title" name="title" class="form-control" required="required" placeholder="e.g. Typical floor rebar shop drawing"/>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="submittal_type">Type</label>
+                                <select id="submittal_type" name="submittal_type" class="form-select">
+                                    <option t-foreach="sel('red.submittal', 'submittal_type')" t-as="o" t-att-value="o[0]" t-esc="o[1]"/>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="discipline">Discipline</label>
+                                <select id="discipline" name="discipline" class="form-select">
+                                    <option t-foreach="sel('red.submittal', 'discipline')" t-as="o" t-att-value="o[0]" t-esc="o[1]"/>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="description">Description</label>
+                                <textarea id="description" name="description" class="form-control" rows="3"/>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- NCR -->
+                    <t t-if="kind == 'ncr'">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="title">Title</label>
+                                <input type="text" id="title" name="title" class="form-control" required="required"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="partner_id">Contractor</label>
+                                <select id="partner_id" name="partner_id" class="form-select" required="required">
+                                    <option t-foreach="contractors" t-as="c" t-att-value="c.id" t-esc="c.name"/>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="severity">Severity</label>
+                                <select id="severity" name="severity" class="form-select">
+                                    <option t-foreach="sel('red.ncr', 'severity')" t-as="o" t-att-value="o[0]" t-esc="o[1]"/>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="discipline">Discipline</label>
+                                <select id="discipline" name="discipline" class="form-select">
+                                    <option t-foreach="sel('red.ncr', 'discipline')" t-as="o" t-att-value="o[0]" t-esc="o[1]"/>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="location">Location / zone</label>
+                                <input type="text" id="location" name="location" class="form-control"/>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="due_date">Close by</label>
+                                <input type="date" id="due_date" name="due_date" class="form-control"/>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="description">Non-conformance</label>
+                                <textarea id="description" name="description" class="form-control" rows="4" required="required"/>
+                            </div>
+                        </div>
+                    </t>
+
+                    <div t-if="not certificate" class="mt-3">
+                        <label class="form-label">
+                            <t t-if="kind == 'daily'">Site photos</t>
+                            <t t-elif="kind == 'submittal'">Drawings / documents</t>
+                            <t t-else="">Attachments</t>
+                        </label>
+                        <label class="o_red_dropzone o_red_files w-100">
+                            <i class="fa fa-cloud-upload fa-2x d-block mb-1"/>
+                            <span>Click to choose files (max 25 MB each)</span>
+                            <input type="file" name="attachments" multiple="multiple" class="d-none"
+                                   t-att-accept="'image/*' if kind == 'daily' else None"/>
+                        </label>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+                        <a t-attf-href="/my/red/project/#{project.id}" class="btn btn-light">Cancel</a>
+                        <t t-if="kind == 'certificate'">
+                            <button type="submit" name="submit_now" value="0" class="btn btn-outline-primary">Save Draft</button>
+                            <button type="submit" name="submit_now" value="1" class="btn btn-primary"><i class="fa fa-paper-plane me-1"/>Submit for Review</button>
+                        </t>
+                        <button t-elif="kind == 'ncr'" type="submit" class="btn btn-danger"><i class="fa fa-exclamation-triangle me-1"/>Issue NCR</button>
+                        <button t-else="" type="submit" class="btn btn-primary"><i class="fa fa-paper-plane me-1"/>Submit</button>
+                    </div>
+                </form>
+            </div>
+        </t>
+    </template>
+</odoo>

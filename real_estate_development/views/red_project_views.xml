@@ -1,0 +1,418 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Project -->
+    <record id="view_red_project_list" model="ir.ui.view">
+        <field name="name">red.project.list</field>
+        <field name="model">red.project</field>
+        <field name="arch" type="xml">
+            <list string="Projects">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="project_type"/>
+                <field name="city" optional="show"/>
+                <field name="manager_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="date_start" optional="hide"/>
+                <field name="date_end" optional="show"/>
+                <field name="budget" sum="Total" optional="show"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="schedule_status" widget="badge"
+                       decoration-success="schedule_status in ('on_track', 'done')"
+                       decoration-warning="schedule_status == 'at_risk'"
+                       decoration-danger="schedule_status == 'delayed'"/>
+                <field name="state" widget="badge" decoration-info="state in ('study', 'design', 'licensing')"
+                       decoration-primary="state == 'construction'" decoration-success="state in ('handover', 'closed')"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_red_project_kanban" model="ir.ui.view">
+        <field name="name">red.project.kanban</field>
+        <field name="model">red.project</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_red_project_kanban" sample="1">
+                <field name="color"/>
+                <field name="currency_id"/>
+                <field name="image_512"/>
+                <templates>
+                    <t t-name="card" class="p-0">
+                        <div class="d-flex flex-column h-100">
+                            <div t-if="record.image_512.raw_value" class="o_red_cover"
+                                 t-attf-style="background-image: url('/web/image/red.project/#{record.id.raw_value}/image_512'); height: 110px; background-size: cover; background-position: center;"/>
+                            <div class="p-2 d-flex flex-column gap-1">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <field name="name" class="fw-bold fs-5"/>
+                                    <field name="schedule_status" widget="badge"
+                                           decoration-success="schedule_status in ('on_track', 'done')"
+                                           decoration-warning="schedule_status == 'at_risk'"
+                                           decoration-danger="schedule_status == 'delayed'"/>
+                                </div>
+                                <div class="text-muted small"><field name="code"/> · <field name="city"/></div>
+                                <field name="progress" widget="progressbar"/>
+                                <div class="d-flex justify-content-between small">
+                                    <span>Budget: <field name="budget" widget="monetary"/></span>
+                                    <span t-if="record.open_ncr_count.raw_value" class="text-danger">
+                                        <i class="fa fa-exclamation-circle" title="Open NCRs"/> <field name="open_ncr_count"/> NCR
+                                    </span>
+                                </div>
+                                <footer class="mt-1">
+                                    <field name="project_type" class="badge text-bg-light"/>
+                                    <field name="manager_id" widget="many2one_avatar_user" class="ms-auto"/>
+                                </footer>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_red_project_form" model="ir.ui.view">
+        <field name="name">red.project.form</field>
+        <field name="model">red.project</field>
+        <field name="arch" type="xml">
+            <form string="Project">
+                <header>
+                    <field name="state" widget="statusbar" options="{'clickable': '1'}"
+                           statusbar_visible="study,design,licensing,construction,handover,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_contracts" type="object" class="oe_stat_button" icon="fa-handshake-o">
+                            <field name="contract_count" widget="statinfo" string="Contracts"/>
+                        </button>
+                        <button name="action_open_certificates" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                            <field name="certificate_count" widget="statinfo" string="Certificates"/>
+                        </button>
+                        <button name="action_open_variations" type="object" class="oe_stat_button" icon="fa-random">
+                            <field name="variation_count" widget="statinfo" string="Variations"/>
+                        </button>
+                        <button name="action_open_daily_reports" type="object" class="oe_stat_button" icon="fa-calendar-check-o">
+                            <field name="daily_report_count" widget="statinfo" string="Daily Reports"/>
+                        </button>
+                        <button name="action_open_inspections" type="object" class="oe_stat_button" icon="fa-search">
+                            <field name="inspection_count" widget="statinfo" string="Inspections"/>
+                        </button>
+                        <button name="action_open_submittals" type="object" class="oe_stat_button" icon="fa-files-o">
+                            <field name="submittal_count" widget="statinfo" string="Submittals"/>
+                        </button>
+                        <button name="action_open_ncrs" type="object" class="oe_stat_button" icon="fa-exclamation-triangle">
+                            <field name="open_ncr_count" widget="statinfo" string="Open NCRs"/>
+                        </button>
+                        <button name="action_open_units" type="object" class="oe_stat_button" icon="fa-building">
+                            <field name="unit_count" widget="statinfo" string="Units"/>
+                        </button>
+                        <button name="action_open_risks" type="object" class="oe_stat_button" icon="fa-shield">
+                            <field name="risk_count" widget="statinfo" string="Open Risks"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_512'}"/>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="code" readonly="1"/></span>
+                        <h1><field name="name" placeholder="e.g. Al Narjis Residential Towers"/></h1>
+                    </div>
+                    <group>
+                        <group string="Project">
+                            <field name="project_type"/>
+                            <field name="manager_id" widget="many2one_avatar_user"/>
+                            <field name="budget"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="date_actual_end"/>
+                            <field name="progress" widget="progressbar"/>
+                            <field name="planned_progress" widget="progressbar"/>
+                            <field name="schedule_status" widget="badge"
+                                   decoration-success="schedule_status in ('on_track', 'done')"
+                                   decoration-warning="schedule_status == 'at_risk'"
+                                   decoration-danger="schedule_status == 'delayed'"/>
+                        </group>
+                        <group string="Site">
+                            <field name="city"/>
+                            <field name="district"/>
+                            <field name="plot_number"/>
+                            <field name="location_url" widget="url"/>
+                        </group>
+                        <group string="Areas">
+                            <field name="land_area"/>
+                            <field name="built_up_area"/>
+                            <field name="floors"/>
+                        </group>
+                    </group>
+                    <group string="Financial Overview" col="4">
+                        <field name="contracted_amount"/>
+                        <field name="budget_used_percent" widget="progressbar"/>
+                        <field name="certified_amount"/>
+                        <field name="paid_amount"/>
+                        <field name="unit_sold_count"/>
+                        <field name="sales_value"/>
+                    </group>
+                    <notebook>
+                        <page string="Phases" name="phases">
+                            <field name="phase_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="weight"/>
+                                    <field name="date_start"/>
+                                    <field name="date_end"/>
+                                    <field name="progress" widget="progressbar" options="{'editable': true}"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'"
+                                           decoration-info="state == 'progress'"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Parties" name="parties">
+                            <group>
+                                <field name="consultant_partner_ids" widget="many2many_tags"/>
+                                <field name="contractor_partner_ids" widget="many2many_tags"/>
+                            </group>
+                            <field name="contract_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="title"/>
+                                    <field name="partner_id"/>
+                                    <field name="contract_type"/>
+                                    <field name="revised_amount"/>
+                                    <field name="progress_percent" widget="progressbar"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'active'"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Description" name="description">
+                            <field name="description" placeholder="Project brief, scope, notes..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_red_project_search" model="ir.ui.view">
+        <field name="name">red.project.search</field>
+        <field name="model">red.project</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="city"/>
+                <field name="manager_id"/>
+                <filter name="my" string="My Projects" domain="[('manager_id', '=', uid)]"/>
+                <filter name="ongoing" string="Ongoing" domain="[('state', 'not in', ('closed', 'cancelled'))]"/>
+                <filter name="construction" string="Under Construction" domain="[('state', '=', 'construction')]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_state" string="Stage" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'project_type'}"/>
+                    <filter name="group_city" string="City" context="{'group_by': 'city'}"/>
+                    <filter name="group_manager" string="Manager" context="{'group_by': 'manager_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_red_project" model="ir.actions.act_window">
+        <field name="name">Projects</field>
+        <field name="res_model">red.project</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_ongoing': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first development project</p>
+            <p>Define phases, appoint the consultant and contractors, then follow progress and payments.</p>
+        </field>
+    </record>
+
+    <!-- Units -->
+    <record id="view_red_unit_list" model="ir.ui.view">
+        <field name="name">red.unit.list</field>
+        <field name="model">red.unit</field>
+        <field name="arch" type="xml">
+            <list string="Units" editable="bottom" multi_edit="1">
+                <field name="project_id" column_invisible="context.get('default_project_id')"/>
+                <field name="building"/>
+                <field name="floor"/>
+                <field name="name"/>
+                <field name="unit_type"/>
+                <field name="area" sum="Total"/>
+                <field name="rooms" optional="show"/>
+                <field name="price" sum="Total"/>
+                <field name="price_per_m2" optional="hide"/>
+                <field name="buyer_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'available'"
+                       decoration-warning="state == 'reserved'" decoration-muted="state == 'sold'"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_red_unit_kanban" model="ir.ui.view">
+        <field name="name">red.unit.kanban</field>
+        <field name="model">red.unit</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" sample="1">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold"><field name="building"/> - <field name="name"/></span>
+                            <field name="unit_type" class="badge text-bg-light"/>
+                        </div>
+                        <div class="small text-muted"><field name="project_id"/></div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <span><field name="area"/> m²</span>
+                            <field name="price" widget="monetary" class="fw-bold"/>
+                        </div>
+                        <field name="buyer_id" class="small"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_red_unit_form" model="ir.ui.view">
+        <field name="name">red.unit.form</field>
+        <field name="model">red.unit</field>
+        <field name="arch" type="xml">
+            <form string="Unit">
+                <header>
+                    <button name="action_reserve" type="object" string="Reserve" class="btn-primary" invisible="state != 'available'"/>
+                    <button name="action_sell" type="object" string="Mark as Sold" class="btn-primary" invisible="state == 'sold'"/>
+                    <button name="action_release" type="object" string="Release" invisible="state == 'available'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Unit number"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="building"/>
+                            <field name="floor"/>
+                            <field name="unit_type"/>
+                        </group>
+                        <group>
+                            <field name="area"/>
+                            <field name="rooms"/>
+                            <field name="price"/>
+                            <field name="price_per_m2"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="buyer_id"/>
+                            <field name="date_sold"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_red_unit_search" model="ir.ui.view">
+        <field name="name">red.unit.search</field>
+        <field name="model">red.unit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="buyer_id"/>
+                <filter name="available" string="Available" domain="[('state', '=', 'available')]"/>
+                <filter name="sold" string="Sold" domain="[('state', '=', 'sold')]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'unit_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_red_unit" model="ir.actions.act_window">
+        <field name="name">Units</field>
+        <field name="res_model">red.unit</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+
+    <!-- Risks -->
+    <record id="view_red_risk_list" model="ir.ui.view">
+        <field name="name">red.risk.list</field>
+        <field name="model">red.risk</field>
+        <field name="arch" type="xml">
+            <list string="Risks">
+                <field name="project_id" column_invisible="context.get('default_project_id')"/>
+                <field name="name"/>
+                <field name="category"/>
+                <field name="probability"/>
+                <field name="impact"/>
+                <field name="score"/>
+                <field name="level" widget="badge" decoration-danger="level in ('high', 'critical')"
+                       decoration-warning="level == 'medium'" decoration-success="level == 'low'"/>
+                <field name="owner_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_red_risk_form" model="ir.ui.view">
+        <field name="name">red.risk.form</field>
+        <field name="model">red.risk</field>
+        <field name="arch" type="xml">
+            <form string="Risk">
+                <header>
+                    <button name="action_close" type="object" string="Close" class="btn-primary" invisible="state == 'closed'"/>
+                    <button name="action_reopen" type="object" string="Reopen" invisible="state == 'open'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Describe the risk"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="category"/>
+                            <field name="owner_id"/>
+                        </group>
+                        <group>
+                            <field name="probability" widget="radio" options="{'horizontal': true}"/>
+                            <field name="impact" widget="radio" options="{'horizontal': true}"/>
+                            <field name="score"/>
+                            <field name="level" widget="badge" decoration-danger="level in ('high', 'critical')"
+                                   decoration-warning="level == 'medium'" decoration-success="level == 'low'"/>
+                        </group>
+                    </group>
+                    <field name="mitigation" placeholder="Mitigation plan..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_red_risk" model="ir.actions.act_window">
+        <field name="name">Risk Register</field>
+        <field name="res_model">red.risk</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+
+    <record id="view_red_risk_search" model="ir.ui.view">
+        <field name="name">red.risk.search</field>
+        <field name="model">red.risk</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="high" string="High / Critical" domain="[('level', 'in', ('high', 'critical'))]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_level" string="Level" context="{'group_by': 'level'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_red_project" model="ir.sequence">
+            <field name="name">Development Project</field>
+            <field name="code">red.project</field>
+            <field name="prefix">PRJ-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_red_contract" model="ir.sequence">
+            <field name="name">Development Contract</field>
+            <field name="code">red.contract</field>
+            <field name="prefix">CON-%(year)s-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_red_payment_certificate" model="ir.sequence">
+            <field name="name">Payment Certificate</field>
+            <field name="code">red.payment.certificate</field>
+            <field name="prefix">PC-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_red_variation_order" model="ir.sequence">
+            <field name="name">Variation Order</field>
+            <field name="code">red.variation.order</field>
+            <field name="prefix">VO-%(year)s-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_red_daily_report" model="ir.sequence">
+            <field name="name">Daily Site Report</field>
+            <field name="code">red.daily.report</field>
+            <field name="prefix">DR-%(y)s%(month)s-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_red_inspection_request" model="ir.sequence">
+            <field name="name">Inspection Request</field>
+            <field name="code">red.inspection.request</field>
+            <field name="prefix">IR-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_red_submittal" model="ir.sequence">
+            <field name="name">Submittal</field>
+            <field name="code">red.submittal</field>
+            <field name="prefix">SUB-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_red_ncr" model="ir.sequence">
+            <field name="name">Non-Conformance Report</field>
+            <field name="code">red.ncr</field>
+            <field name="prefix">NCR-%(year)s-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_red_registration" model="ir.sequence">
+            <field name="name">Registration Request</field>
+            <field name="code">red.registration</field>
+            <field name="prefix">REG-%(year)s-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Daily reports -->
+    <record id="view_red_daily_report_list" model="ir.ui.view">
+        <field name="name">red.daily.report.list</field>
+        <field name="model">red.daily.report</field>
+        <field name="arch" type="xml">
+            <list string="Daily Reports">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="project_id" column_invisible="context.get('default_project_id')"/>
+                <field name="partner_id"/>
+                <field name="weather"/>
+                <field name="manpower" sum="Total"/>
+                <field name="safety_incidents" sum="Total" optional="show"/>
+                <field name="attachment_count" string="Photos" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'submitted'" decoration-success="state == 'reviewed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_red_daily_report_calendar" model="ir.ui.view">
+        <field name="name">red.daily.report.calendar</field>
+        <field name="model">red.daily.report</field>
+        <field name="arch" type="xml">
+            <calendar string="Daily Reports" date_start="date" color="project_id" mode="month" quick_create="0">
+                <field name="partner_id"/>
+                <field name="manpower"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_red_daily_report_form" model="ir.ui.view">
+        <field name="name">red.daily.report.form</field>
+        <field name="model">red.daily.report</field>
+        <field name="arch" type="xml">
+            <form string="Daily Report">
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_review" type="object" string="Mark Reviewed" class="btn-primary" invisible="state != 'submitted'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="partner_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="weather"/>
+                            <field name="temperature"/>
+                            <field name="manpower"/>
+                            <field name="engineers"/>
+                            <field name="safety_incidents"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="work_done"/>
+                        <field name="work_planned"/>
+                        <field name="equipment"/>
+                        <field name="issues"/>
+                        <field name="consultant_comment"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_red_daily_report_search" model="ir.ui.view">
+        <field name="name">red.daily.report.search</field>
+        <field name="model">red.daily.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <filter name="to_review" string="To Review" domain="[('state', '=', 'submitted')]"/>
+                <filter name="incidents" string="With Incidents" domain="[('safety_incidents', '>', 0)]"/>
+                <filter name="filter_date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_partner" string="Contractor" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_red_daily_report" model="ir.actions.act_window">
+        <field name="name">Daily Reports</field>
+        <field name="res_model">red.daily.report</field>
+        <field name="view_mode">list,calendar,form</field>
+    </record>
+
+    <!-- Inspection requests -->
+    <record id="view_red_inspection_list" model="ir.ui.view">
+        <field name="name">red.inspection.request.list</field>
+        <field name="model">red.inspection.request</field>
+        <field name="arch" type="xml">
+            <list string="Inspection Requests">
+                <field name="name"/>
+                <field name="project_id" column_invisible="context.get('default_project_id')"/>
+                <field name="partner_id"/>
+                <field name="discipline"/>
+                <field name="location"/>
+                <field name="requested_datetime"/>
+                <field name="revision" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'submitted'"
+                       decoration-success="state == 'approved'" decoration-warning="state == 'approved_comments'"
+                       decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_red_inspection_form" model="ir.ui.view">
+        <field name="name">red.inspection.request.form</field>
+        <field name="model">red.inspection.request</field>
+        <field name="arch" type="xml">
+            <form string="Inspection Request">
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'submitted'"/>
+                    <button name="action_approve_comments" type="object" string="Approve with Comments" invisible="state != 'submitted'"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state != 'submitted'"/>
+                    <button name="action_resubmit" type="object" string="Request Re-inspection" invisible="state != 'rejected'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <span class="text-muted" invisible="not revision">Revision <field name="revision" class="oe_inline"/></span>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id" readonly="state != 'draft'"/>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="discipline" readonly="state != 'draft'"/>
+                            <field name="location" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="requested_datetime" readonly="state not in ('draft', 'rejected')"/>
+                            <field name="inspection_datetime"/>
+                            <field name="inspector_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description" readonly="state != 'draft'"/>
+                        <field name="consultant_comment" readonly="state != 'submitted'"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_red_inspection_search" model="ir.ui.view">
+        <field name="name">red.inspection.request.search</field>
+        <field name="model">red.inspection.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <field name="location"/>
+                <filter name="pending" string="Awaiting Inspection" domain="[('state', '=', 'submitted')]"/>
+                <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_discipline" string="Discipline" context="{'group_by': 'discipline'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_red_inspection" model="ir.actions.act_window">
+        <field name="name">Inspection Requests</field>
+        <field name="res_model">red.inspection.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Submittals -->
+    <record id="view_red_submittal_list" model="ir.ui.view">
+        <field name="name">red.submittal.list</field>
+        <field name="model">red.submittal</field>
+        <field name="arch" type="xml">
+            <list string="Submittals" decoration-danger="is_overdue">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="project_id" column_invisible="context.get('default_project_id')"/>
+                <field name="partner_id"/>
+                <field name="submittal_type"/>
+                <field name="discipline" optional="show"/>
+                <field name="revision" string="Rev."/>
+                <field name="due_date"/>
+                <field name="is_overdue" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-info="state == 'submitted'"
+                       decoration-success="state in ('approved', 'approved_noted')"
+                       decoration-warning="state == 'revise'" decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_red_submittal_form" model="ir.ui.view">
+        <field name="name">red.submittal.form</field>
+        <field name="model">red.submittal</field>
+        <field name="arch" type="xml">
+            <form string="Submittal">
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_code_a" type="object" string="A - Approve" class="btn-primary" invisible="state != 'submitted'"/>
+                    <button name="action_code_b" type="object" string="B - Approve as Noted" invisible="state != 'submitted'"/>
+                    <button name="action_code_c" type="object" string="C - Revise" invisible="state != 'submitted'"/>
+                    <button name="action_code_d" type="object" string="D - Reject" invisible="state != 'submitted'"/>
+                    <button name="action_resubmit" type="object" string="Resubmit" invisible="state not in ('revise', 'rejected')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Overdue" bg_color="text-bg-danger" invisible="not is_overdue"/>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="name" readonly="1"/> · Rev. <field name="revision" class="oe_inline"/></span>
+                        <h1><field name="title" readonly="state != 'draft'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id" readonly="state != 'draft'"/>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="submittal_type" readonly="state != 'draft'"/>
+                            <field name="discipline" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date_submitted"/>
+                            <field name="due_date"/>
+                            <field name="date_reviewed"/>
+                            <field name="is_overdue" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description"/>
+                        <field name="consultant_comment" readonly="state != 'submitted'"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_red_submittal_search" model="ir.ui.view">
+        <field name="name">red.submittal.search</field>
+        <field name="model">red.submittal</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('title', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <filter name="pending" string="Under Review" domain="[('state', '=', 'submitted')]"/>
+                <filter name="to_resubmit" string="To Resubmit" domain="[('state', 'in', ('revise', 'rejected'))]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'submittal_type'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_red_submittal" model="ir.actions.act_window">
+        <field name="name">Submittals</field>
+        <field name="res_model">red.submittal</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- NCR -->
+    <record id="view_red_ncr_list" model="ir.ui.view">
+        <field name="name">red.ncr.list</field>
+        <field name="model">red.ncr</field>
+        <field name="arch" type="xml">
+            <list string="Non-Conformance Reports" decoration-danger="is_overdue">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="title"/>
+                <field name="project_id" column_invisible="context.get('default_project_id')"/>
+                <field name="partner_id"/>
+                <field name="severity" widget="badge" decoration-danger="severity == 'critical'"
+                       decoration-warning="severity == 'major'"/>
+                <field name="due_date"/>
+                <field name="is_overdue" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-danger="state == 'open'"
+                       decoration-info="state == 'responded'" decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_red_ncr_form" model="ir.ui.view">
+        <field name="name">red.ncr.form</field>
+        <field name="model">red.ncr</field>
+        <field name="arch" type="xml">
+            <form string="Non-Conformance Report">
+                <header>
+                    <button name="action_respond" type="object" string="Submit Corrective Action" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_close" type="object" string="Close NCR" class="btn-primary" invisible="state not in ('open', 'responded')"/>
+                    <button name="action_reopen" type="object" string="Reject Action" invisible="state != 'responded'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('closed', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="open,responded,closed"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Overdue" bg_color="text-bg-danger" invisible="not is_overdue"/>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="name" readonly="1"/></span>
+                        <h1><field name="title" placeholder="Short description of the defect"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="partner_id"/>
+                            <field name="discipline"/>
+                            <field name="location"/>
+                        </group>
+                        <group>
+                            <field name="date"/>
+                            <field name="severity" widget="radio" options="{'horizontal': true}"/>
+                            <field name="issued_by_id"/>
+                            <field name="due_date"/>
+                            <field name="date_closed"/>
+                            <field name="is_overdue" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description"/>
+                        <field name="corrective_action"/>
+                        <field name="consultant_comment"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_red_ncr_search" model="ir.ui.view">
+        <field name="name">red.ncr.search</field>
+        <field name="model">red.ncr</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('title', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('open', 'responded'))]"/>
+                <filter name="critical" string="Major / Critical" domain="[('severity', 'in', ('major', 'critical'))]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_partner" string="Contractor" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_severity" string="Severity" context="{'group_by': 'severity'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_red_ncr" model="ir.actions.act_window">
+        <field name="name">Non-Conformance Reports</field>
+        <field name="res_model">red.ncr</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+</odoo>

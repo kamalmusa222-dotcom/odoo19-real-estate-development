@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_red_certificate" model="ir.actions.report">
+        <field name="name">Payment Certificate</field>
+        <field name="model">red.payment.certificate</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">real_estate_development.report_red_certificate</field>
+        <field name="report_file">real_estate_development.report_red_certificate</field>
+        <field name="print_report_name">'Payment Certificate - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_red_payment_certificate"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_red_certificate_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang or user.lang)"/>
+            <div class="page">
+                <h2>Payment Certificate No. <span t-field="o.number"/> <small class="text-muted">(<span t-field="o.name"/>)</small></h2>
+                <div class="row mt-3 mb-3">
+                    <div class="col-6">
+                        <strong>Project:</strong> <span t-field="o.project_id"/><br/>
+                        <strong>Contract:</strong> <span t-field="o.contract_id"/><br/>
+                        <strong>Contractor:</strong> <span t-field="o.partner_id"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Date:</strong> <span t-field="o.date"/><br/>
+                        <t t-if="o.period_start"><strong>Period:</strong> <span t-field="o.period_start"/> - <span t-field="o.period_end"/><br/></t>
+                        <strong>Status:</strong> <span t-field="o.state"/>
+                    </div>
+                </div>
+                <table class="table table-sm o_main_table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Description</th>
+                            <th>Unit</th>
+                            <th class="text-end">Contract Qty</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Previous</th>
+                            <th class="text-end">This Period</th>
+                            <th class="text-end">Cumulative</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line">
+                            <td><span t-field="line.code"/></td>
+                            <td><span t-field="line.name"/></td>
+                            <td><span t-field="line.uom"/></td>
+                            <td class="text-end"><span t-field="line.contract_qty"/></td>
+                            <td class="text-end"><span t-field="line.unit_price"/></td>
+                            <td class="text-end"><span t-field="line.previous_qty"/></td>
+                            <td class="text-end"><span t-field="line.current_qty"/></td>
+                            <td class="text-end"><span t-field="line.cumulative_qty"/></td>
+                            <td class="text-end"><span t-field="line.current_amount"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="row justify-content-end">
+                    <div class="col-6">
+                        <table class="table table-sm">
+                            <tr><td>Previously Certified</td><td class="text-end"><span t-field="o.previous_gross"/></td></tr>
+                            <tr><td>Work Done This Period</td><td class="text-end"><span t-field="o.gross_amount"/></td></tr>
+                            <tr><td>Cumulative Work Done</td><td class="text-end"><span t-field="o.cumulative_gross"/></td></tr>
+                            <tr><td>Less Retention</td><td class="text-end">- <span t-field="o.retention_amount"/></td></tr>
+                            <tr><td>Less Advance Recovery</td><td class="text-end">- <span t-field="o.advance_recovery_amount"/></td></tr>
+                            <tr><td>Net Before VAT</td><td class="text-end"><span t-field="o.net_before_tax"/></td></tr>
+                            <tr><td>VAT</td><td class="text-end"><span t-field="o.tax_amount"/></td></tr>
+                            <tr class="fw-bold"><td>Net Payable</td><td class="text-end"><span t-field="o.net_amount"/></td></tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="row mt-4 text-center">
+                    <div class="col-4">
+                        <strong>Contractor</strong><br/>
+                        <span t-field="o.submitted_by_id"/><br/><span t-field="o.date_submitted"/>
+                    </div>
+                    <div class="col-4">
+                        <strong>Consultant</strong><br/>
+                        <span t-field="o.reviewed_by_id"/><br/><span t-field="o.date_reviewed"/>
+                    </div>
+                    <div class="col-4">
+                        <strong>Management</strong><br/>
+                        <span t-field="o.approved_by_id"/><br/><span t-field="o.date_approved"/>
+                    </div>
+                </div>
+                <p t-if="o.consultant_comment" class="mt-3"><strong>Consultant's Comment:</strong> <span t-field="o.consultant_comment"/></p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_red_certificate">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="real_estate_development.report_red_certificate_document"/>
+            </t>
+        </t>
+    </template>
+</odoo>

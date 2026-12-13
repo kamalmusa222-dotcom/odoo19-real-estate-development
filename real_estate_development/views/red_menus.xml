@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_red_dashboard" model="ir.actions.client">
+        <field name="name">Development Dashboard</field>
+        <field name="tag">real_estate_development.dashboard</field>
+    </record>
+
+    <menuitem id="menu_red_root" name="Real Estate Development" sequence="42"
+              web_icon="real_estate_development,static/description/icon.png"
+              groups="group_red_user" action="action_red_dashboard"/>
+
+    <menuitem id="menu_red_dashboard" name="Dashboard" parent="menu_red_root" sequence="1" action="action_red_dashboard"/>
+
+    <menuitem id="menu_red_projects" name="Projects" parent="menu_red_root" sequence="10"/>
+    <menuitem id="menu_red_project" name="Projects" parent="menu_red_projects" sequence="1" action="action_red_project"/>
+    <menuitem id="menu_red_unit" name="Units" parent="menu_red_projects" sequence="5" action="action_red_unit"/>
+    <menuitem id="menu_red_risk" name="Risk Register" parent="menu_red_projects" sequence="10" action="action_red_risk"/>
+
+    <menuitem id="menu_red_contracts" name="Contracts &amp; Payments" parent="menu_red_root" sequence="20"/>
+    <menuitem id="menu_red_contract" name="Contracts" parent="menu_red_contracts" sequence="1" action="action_red_contract"/>
+    <menuitem id="menu_red_certificate" name="Payment Certificates" parent="menu_red_contracts" sequence="5" action="action_red_certificate"/>
+    <menuitem id="menu_red_certificate_approve" name="Certificates to Approve" parent="menu_red_contracts" sequence="6"
+              action="action_red_certificate_to_approve" groups="group_red_manager"/>
+    <menuitem id="menu_red_variation" name="Variation Orders" parent="menu_red_contracts" sequence="10" action="action_red_variation"/>
+
+    <menuitem id="menu_red_site" name="Site Supervision" parent="menu_red_root" sequence="30"/>
+    <menuitem id="menu_red_daily_report" name="Daily Reports" parent="menu_red_site" sequence="1" action="action_red_daily_report"/>
+    <menuitem id="menu_red_inspection" name="Inspection Requests" parent="menu_red_site" sequence="5" action="action_red_inspection"/>
+    <menuitem id="menu_red_submittal" name="Submittals" parent="menu_red_site" sequence="10" action="action_red_submittal"/>
+    <menuitem id="menu_red_ncr" name="NCRs" parent="menu_red_site" sequence="15" action="action_red_ncr"/>
+</odoo>

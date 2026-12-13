@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Parties -->
+    <record id="partner_demo_contractor" model="res.partner">
+        <field name="name">Al Bina Contracting Co.</field>
+        <field name="is_company" eval="True"/>
+        <field name="email">info@albina.example.com</field>
+        <field name="city">Riyadh</field>
+    </record>
+    <record id="partner_demo_consultant" model="res.partner">
+        <field name="name">Rawasi Engineering Consultants</field>
+        <field name="is_company" eval="True"/>
+        <field name="email">info@rawasi.example.com</field>
+        <field name="city">Riyadh</field>
+    </record>
+    <record id="partner_demo_contractor_pm" model="res.partner">
+        <field name="name">Faisal Al Harbi</field>
+        <field name="parent_id" ref="partner_demo_contractor"/>
+        <field name="email">faisal@albina.example.com</field>
+    </record>
+    <record id="partner_demo_consultant_eng" model="res.partner">
+        <field name="name">Eng. Noura Al Qahtani</field>
+        <field name="parent_id" ref="partner_demo_consultant"/>
+        <field name="email">noura@rawasi.example.com</field>
+    </record>
+
+    <record id="user_demo_contractor" model="res.users">
+        <field name="partner_id" ref="partner_demo_contractor_pm"/>
+        <field name="login">contractor@red.demo</field>
+        <field name="password">contractor</field>
+        <field name="group_ids" eval="[Command.set([ref('base.group_portal')])]"/>
+    </record>
+    <record id="user_demo_consultant" model="res.users">
+        <field name="partner_id" ref="partner_demo_consultant_eng"/>
+        <field name="login">consultant@red.demo</field>
+        <field name="password">consultant</field>
+        <field name="group_ids" eval="[Command.set([ref('base.group_portal')])]"/>
+    </record>
+
+    <!-- Project -->
+    <record id="project_demo_towers" model="red.project">
+        <field name="name">Al Narjis Residential Towers</field>
+        <field name="project_type">residential</field>
+        <field name="state">construction</field>
+        <field name="city">Riyadh</field>
+        <field name="district">Al Narjis</field>
+        <field name="land_area">12500</field>
+        <field name="built_up_area">48000</field>
+        <field name="floors">14</field>
+        <field name="budget">185000000</field>
+        <field name="date_start" eval="(DateTime.today() - relativedelta(months=10)).strftime('%Y-%m-%d')"/>
+        <field name="date_end" eval="(DateTime.today() + relativedelta(months=14)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="phase_demo_1" model="red.project.phase">
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="sequence">1</field>
+        <field name="name">Design &amp; permits</field>
+        <field name="weight">1</field>
+        <field name="progress">100</field>
+    </record>
+    <record id="phase_demo_2" model="red.project.phase">
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="sequence">2</field>
+        <field name="name">Excavation &amp; foundations</field>
+        <field name="weight">2</field>
+        <field name="progress">100</field>
+    </record>
+    <record id="phase_demo_3" model="red.project.phase">
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="sequence">3</field>
+        <field name="name">Structure</field>
+        <field name="weight">4</field>
+        <field name="progress">45</field>
+    </record>
+    <record id="phase_demo_4" model="red.project.phase">
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="sequence">4</field>
+        <field name="name">MEP &amp; finishing</field>
+        <field name="weight">4</field>
+        <field name="progress">0</field>
+    </record>
+
+    <!-- Contracts -->
+    <record id="contract_demo_main" model="red.contract">
+        <field name="title">Main construction works</field>
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="partner_id" ref="partner_demo_contractor"/>
+        <field name="contract_type">contractor</field>
+        <field name="retention_percent">10</field>
+        <field name="advance_percent">10</field>
+        <field name="advance_recovery_percent">10</field>
+        <field name="line_ids" eval="[
+            Command.create({'code': '1.1', 'name': 'Excavation', 'uom': 'm3', 'quantity': 60000, 'unit_price': 25}),
+            Command.create({'code': '2.1', 'name': 'Reinforced concrete', 'uom': 'm3', 'quantity': 22000, 'unit_price': 1450}),
+            Command.create({'code': '3.1', 'name': 'Block work', 'uom': 'm2', 'quantity': 70000, 'unit_price': 95}),
+            Command.create({'code': '4.1', 'name': 'MEP works', 'uom': 'LS', 'quantity': 1, 'unit_price': 32000000}),
+        ]"/>
+    </record>
+    <record id="contract_demo_consultant" model="red.contract">
+        <field name="title">Design review and site supervision</field>
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="partner_id" ref="partner_demo_consultant"/>
+        <field name="contract_type">consultant</field>
+        <field name="retention_percent">0</field>
+        <field name="line_ids" eval="[Command.create({'code': 'S', 'name': 'Supervision fee', 'uom': 'month', 'quantity': 24, 'unit_price': 120000})]"/>
+    </record>
+    <function model="red.contract" name="action_activate"
+              eval="[[ref('contract_demo_main'), ref('contract_demo_consultant')]]"/>
+
+    <!-- Units -->
+    <record id="unit_demo_a101" model="red.unit">
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="building">Tower A</field>
+        <field name="floor">1</field>
+        <field name="name">A-101</field>
+        <field name="area">165</field>
+        <field name="rooms">3</field>
+        <field name="price">1250000</field>
+    </record>
+    <record id="unit_demo_a102" model="red.unit">
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="building">Tower A</field>
+        <field name="floor">1</field>
+        <field name="name">A-102</field>
+        <field name="area">190</field>
+        <field name="rooms">4</field>
+        <field name="price">1450000</field>
+        <field name="state">sold</field>
+        <field name="buyer_id" ref="base.res_partner_2"/>
+    </record>
+
+    <record id="risk_demo_1" model="red.risk">
+        <field name="project_id" ref="project_demo_towers"/>
+        <field name="name">Steel price escalation</field>
+        <field name="category">financial</field>
+        <field name="probability">4</field>
+        <field name="impact">4</field>
+        <field name="mitigation">Lock prices with the supplier for the remaining structure quantities.</field>
+    </record>
+</odoo>

@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="menu_website_red_hub" model="website.menu">
+        <field name="name">Development Portals</field>
+        <field name="url">/red</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">60</field>
+    </record>
+
+    <template id="red_hub_card" name="Development hub: portal card">
+        <div class="col-lg-4 col-md-6">
+            <div t-attf-class="o_red_hub_card o_red_hub_#{key} #{'o_red_hub_open' if access[key] else ''}">
+                <div class="o_red_hub_icon"><i t-attf-class="fa #{icon}"/></div>
+                <h3 t-esc="title"/>
+                <p class="o_red_hub_desc" t-esc="desc"/>
+                <ul class="o_red_hub_list">
+                    <li t-foreach="hub_items[key]" t-as="item"><i class="fa fa-check"/><t t-esc="item"/></li>
+                </ul>
+                <div class="o_red_hub_footer">
+                    <t t-if="not access['logged']">
+                        <a t-attf-href="/red/go/#{key}" class="btn btn-lg o_red_hub_btn">
+                            <i class="fa fa-sign-in me-2"/>Log in
+                        </a>
+                        <a t-if="key != 'management'" t-attf-href="/red/register?type=#{key}" class="btn btn-lg o_red_hub_btn_outline">
+                            <i class="fa fa-user-plus me-2"/>Register a new company
+                        </a>
+                    </t>
+                    <t t-elif="access[key]">
+                        <span class="o_red_hub_badge"><i class="fa fa-unlock me-1"/>Available to you</span>
+                        <a t-attf-href="/red/go/#{key}" class="btn btn-lg o_red_hub_btn">
+                            Open <i class="fa fa-arrow-left ms-2 o_red_hub_arrow"/>
+                        </a>
+                    </t>
+                    <t t-else="">
+                        <span class="o_red_hub_locked"><i class="fa fa-lock me-1"/>Not available for your account</span>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="red_hub" name="Development Portals">
+        <t t-call="website.layout">
+            <t t-set="pageName" t-value="'red_hub'"/>
+            <div id="wrap" class="o_red_hub">
+                <section class="o_red_hub_hero">
+                    <div class="container">
+                        <span class="o_red_hub_eyebrow">Real Estate Development</span>
+                        <h1>Project Portals</h1>
+                        <p>One place for the developer's management, the contractors and the consultants to work on the same projects.</p>
+                        <div t-if="access['logged']" class="o_red_hub_user">
+                            <img t-attf-src="/web/image/res.partner/#{user.partner_id.id}/avatar_128" alt=""/>
+                            <span>Logged in as <b t-esc="user.name"/></span>
+                            <a href="/web/session/logout?redirect=/red" class="o_red_hub_logout">Switch account</a>
+                        </div>
+                    </div>
+                </section>
+                <div class="container o_red_hub_body">
+                    <div t-if="registration" class="alert alert-info o_red_hub_alert d-flex justify-content-between align-items-center flex-wrap gap-2" role="alert">
+                        <span><i class="fa fa-id-card-o me-2"/>Registration <b t-esc="registration.name"/>: <span t-field="registration.state"/></span>
+                        <a href="/my/red" class="btn btn-sm btn-info">Track my registration</a>
+                    </div>
+                    <div t-if="denied" class="alert alert-warning o_red_hub_alert" role="alert">
+                        <i class="fa fa-info-circle me-2"/>
+                        This portal is not available for your account. Ask the developer to link your company to an active
+                        contract, or log in with another account.
+                    </div>
+                    <div class="row g-4">
+                        <t t-call="real_estate_development.red_hub_card">
+                            <t t-set="key" t-value="'management'"/>
+                            <t t-set="icon" t-value="'fa-building'"/>
+                            <t t-set="title">Management Portal</t>
+                            <t t-set="desc">For the developer's team: follow the whole portfolio and take decisions.</t>
+                            
+                        </t>
+                        <t t-call="real_estate_development.red_hub_card">
+                            <t t-set="key" t-value="'contractor'"/>
+                            <t t-set="icon" t-value="'fa-wrench'"/>
+                            <t t-set="title">Contractor Portal</t>
+                            <t t-set="desc">For contractors: report the work on site and claim payments.</t>
+                            
+                        </t>
+                        <t t-call="real_estate_development.red_hub_card">
+                            <t t-set="key" t-value="'consultant'"/>
+                            <t t-set="icon" t-value="'fa-compass'"/>
+                            <t t-set="title">Consultant Portal</t>
+                            <t t-set="desc">For the supervising consultant: review and certify the contractors' work.</t>
+                            
+                        </t>
+                    </div>
+                    <p class="o_red_hub_note">
+                        <i class="fa fa-question-circle me-1"/>
+                        New contractor or consultant? Register your company; the developer reviews the request and links your
+                        company to its projects through a contract.
+                    </p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="red_register" name="Development: company registration">
+        <t t-call="website.layout">
+            <t t-set="pageName" t-value="'red_register'"/>
+            <div id="wrap" class="o_red_hub">
+                <section class="o_red_hub_hero o_red_hub_hero_sm">
+                    <div class="container">
+                        <span class="o_red_hub_eyebrow">Real Estate Development</span>
+                        <h1>Register Your Company</h1>
+                        <p>Contractors and consultants: create your account. The developer's management reviews every request before contracting.</p>
+                    </div>
+                </section>
+                <div class="container o_red_hub_body">
+                    <form action="/red/register" method="post" enctype="multipart/form-data" class="o_red_reg_form">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="o_red_hp" aria-hidden="true">
+                            <input type="text" name="hp_website" tabindex="-1" autocomplete="off"/>
+                        </div>
+
+                        <div t-if="errors" class="alert alert-danger o_red_hub_alert" role="alert">
+                            <ul class="mb-0">
+                                <li t-foreach="errors" t-as="err" t-esc="err"/>
+                            </ul>
+                        </div>
+
+                        <div class="o_red_reg_section">
+                            <h4><span class="o_red_reg_num">1</span>Registering as</h4>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="o_red_reg_type o_red_reg_type_contractor">
+                                        <input type="radio" name="party_type" value="contractor" required="required"
+                                               t-att-checked="post.get('party_type') != 'consultant'"/>
+                                        <span class="o_red_reg_type_icon"><i class="fa fa-wrench"/></span>
+                                        <span>
+                                            <b>Contractor</b>
+                                            <small>Executes the works on site and claims payments</small>
+                                        </span>
+                                    </label>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="o_red_reg_type o_red_reg_type_consultant">
+                                        <input type="radio" name="party_type" value="consultant"
+                                               t-att-checked="post.get('party_type') == 'consultant'"/>
+                                        <span class="o_red_reg_type_icon"><i class="fa fa-compass"/></span>
+                                        <span>
+                                            <b>Consultant</b>
+                                            <small>Designs and supervises, reviews the contractors' work</small>
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="o_red_reg_section">
+                            <h4><span class="o_red_reg_num">2</span>Company information</h4>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="company_name">Company name *</label>
+                                    <input type="text" id="company_name" name="company_name" class="form-control" required="required" t-att-value="post.get('company_name')"/>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="cr_number">Commercial registration *</label>
+                                    <input type="text" id="cr_number" name="cr_number" class="form-control" required="required" inputmode="numeric" t-att-value="post.get('cr_number')"/>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="vat">VAT number</label>
+                                    <input type="text" id="vat" name="vat" class="form-control" inputmode="numeric" t-att-value="post.get('vat')"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="city">City</label>
+                                    <input type="text" id="city" name="city" class="form-control" t-att-value="post.get('city')"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="classification">Classification / grade</label>
+                                    <input type="text" id="classification" name="classification" class="form-control" t-att-value="post.get('classification')" placeholder="e.g. Buildings - Grade 1"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="years_experience">Years of experience</label>
+                                    <input type="number" min="0" id="years_experience" name="years_experience" class="form-control" t-att-value="post.get('years_experience')"/>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label" for="specialty">Specialties</label>
+                                    <input type="text" id="specialty" name="specialty" class="form-control" t-att-value="post.get('specialty')" placeholder="e.g. Residential buildings, MEP, infrastructure"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="website">Website</label>
+                                    <input type="text" id="website" name="website" class="form-control" t-att-value="post.get('website')"/>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="note">About the company</label>
+                                    <textarea id="note" name="note" class="form-control" rows="3" t-esc="post.get('note')" placeholder="Main projects, team size, certifications..."/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="o_red_reg_section">
+                            <h4><span class="o_red_reg_num">3</span>Contact person and account</h4>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="contact_name">Full name *</label>
+                                    <input type="text" id="contact_name" name="contact_name" class="form-control" required="required" t-att-value="post.get('contact_name')"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="contact_position">Position</label>
+                                    <input type="text" id="contact_position" name="contact_position" class="form-control" t-att-value="post.get('contact_position')" placeholder="e.g. Projects Manager"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="phone">Mobile *</label>
+                                    <input type="tel" id="phone" name="phone" class="form-control" required="required" t-att-value="post.get('phone')" placeholder="05xxxxxxxx"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="email">E-mail (used to log in) *</label>
+                                    <input type="email" id="email" name="email" class="form-control" required="required" t-att-value="post.get('email')" autocomplete="email"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="password">Password *</label>
+                                    <input type="password" id="password" name="password" class="form-control" required="required" minlength="8" autocomplete="new-password"/>
+                                    <div class="form-text">At least 8 characters.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="password_confirm">Confirm password *</label>
+                                    <input type="password" id="password_confirm" name="password_confirm" class="form-control" required="required" minlength="8" autocomplete="new-password"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="o_red_reg_section">
+                            <h4><span class="o_red_reg_num">4</span>Documents <small class="text-muted fw-normal">(optional)</small></h4>
+                            <label class="o_red_dropzone o_red_files w-100">
+                                <i class="fa fa-cloud-upload fa-2x d-block mb-1"/>
+                                <span>Commercial registration, company profile, classification certificate... (max 25 MB each)</span>
+                                <input type="file" name="documents" multiple="multiple" class="d-none" accept=".pdf,image/*"/>
+                            </label>
+                        </div>
+
+                        <div class="o_red_reg_submit">
+                            <label class="form-check">
+                                <input type="checkbox" name="accept" value="1" class="form-check-input" required="required"/>
+                                <span class="form-check-label">I confirm that the information above is correct and that I am authorised to register this company.</span>
+                            </label>
+                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-3">
+                                <span class="text-muted">Already registered? <a href="/web/login?redirect=/my/red">Log in</a></span>
+                                <button type="submit" class="btn btn-lg o_red_hub_btn w-auto px-5"><i class="fa fa-paper-plane me-2"/>Send registration</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

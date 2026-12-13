@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_red_registration_list" model="ir.ui.view">
+        <field name="name">red.registration.list</field>
+        <field name="model">red.registration</field>
+        <field name="arch" type="xml">
+            <list string="Registration Requests" decoration-muted="state == 'rejected'" decoration-bf="state == 'pending'">
+                <field name="name"/>
+                <field name="create_date" string="Date" widget="date"/>
+                <field name="company_name"/>
+                <field name="party_type" widget="badge" decoration-warning="party_type == 'contractor'"
+                       decoration-info="party_type == 'consultant'"/>
+                <field name="cr_number" optional="show"/>
+                <field name="city" optional="show"/>
+                <field name="contact_name"/>
+                <field name="phone" widget="phone" optional="show"/>
+                <field name="email" widget="email" optional="hide"/>
+                <field name="attachment_count" optional="show"/>
+                <field name="state" widget="badge" decoration-warning="state == 'pending'"
+                       decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_red_registration_kanban" model="ir.ui.view">
+        <field name="name">red.registration.kanban</field>
+        <field name="model">red.registration</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" create="false">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="company_name" class="fw-bold"/>
+                            <field name="party_type" class="badge text-bg-light"/>
+                        </div>
+                        <div class="small text-muted"><field name="city"/> · <field name="cr_number"/></div>
+                        <div class="small"><field name="contact_name"/> · <field name="phone"/></div>
+                        <footer>
+                            <field name="create_date" widget="date" class="small text-muted"/>
+                            <field name="activity_ids" widget="kanban_activity" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_red_registration_form" model="ir.ui.view">
+        <field name="name">red.registration.form</field>
+        <field name="model">red.registration</field>
+        <field name="arch" type="xml">
+            <form string="Registration Request" create="false">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            invisible="state != 'pending'" groups="real_estate_development.group_red_manager"/>
+                    <button name="action_reject" type="object" string="Reject"
+                            invisible="state != 'pending'" groups="real_estate_development.group_red_manager"/>
+                    <button name="action_new_contract" type="object" string="Create Contract" class="btn-primary"
+                            invisible="state != 'approved'" groups="real_estate_development.group_red_manager"/>
+                    <button name="action_reset" type="object" string="Back to Review"
+                            invisible="state != 'rejected'" groups="real_estate_development.group_red_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_contracts" type="object" class="oe_stat_button" icon="fa-handshake-o"
+                                invisible="state != 'approved'">
+                            <field name="contract_count" widget="statinfo" string="Contracts"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="name" readonly="1"/></span>
+                        <h1><field name="company_name" readonly="state != 'pending'"/></h1>
+                        <field name="party_type" widget="radio" options="{'horizontal': true}" readonly="state != 'pending'"/>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="state != 'pending'">
+                        Check the commercial registration and the attached documents (in the chatter), then approve
+                        or reject. Approved companies can be selected on contracts; they see projects in their
+                        portal once a contract is activated.
+                    </div>
+                    <group>
+                        <group string="Company">
+                            <field name="cr_number"/>
+                            <field name="vat"/>
+                            <field name="city"/>
+                            <field name="specialty"/>
+                            <field name="classification"/>
+                            <field name="years_experience"/>
+                            <field name="website" widget="url"/>
+                        </group>
+                        <group string="Contact">
+                            <field name="contact_name"/>
+                            <field name="contact_position"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="partner_id"/>
+                            <field name="user_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="note"/>
+                        <field name="reject_reason" invisible="state == 'approved'" readonly="state != 'pending'"
+                               placeholder="Required to reject the request"/>
+                    </group>
+                    <group invisible="state == 'pending'">
+                        <group>
+                            <field name="reviewed_by_id"/>
+                            <field name="date_reviewed"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_red_registration_search" model="ir.ui.view">
+        <field name="name">red.registration.search</field>
+        <field name="model">red.registration</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="company_name"/>
+                <field name="cr_number"/>
+                <field name="contact_name"/>
+                <filter name="pending" string="Pending Review" domain="[('state', '=', 'pending')]"/>
+                <separator/>
+                <filter name="contractors" string="Contractors" domain="[('party_type', '=', 'contractor')]"/>
+                <filter name="consultants" string="Consultants" domain="[('party_type', '=', 'consultant')]"/>
+                <group>
+                    <filter name="group_type" string="Type" context="{'group_by': 'party_type'}"/>
+                    <filter name="group_city" string="City" context="{'group_by': 'city'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_red_registration" model="ir.actions.act_window">
+        <field name="name">Registration Requests</field>
+        <field name="res_model">red.registration</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No registration request</p>
+            <p>Contractors and consultants register themselves from the website page /red; their requests appear here for review.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_red_parties" name="Parties" parent="menu_red_root" sequence="25"/>
+    <menuitem id="menu_red_registration" name="Registration Requests" parent="menu_red_parties" sequence="1"
+              action="action_red_registration"/>
+</odoo>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_red" model="ir.module.category">
+        <field name="name">Real Estate Development</field>
+        <field name="sequence">45</field>
+    </record>
+
+    <record id="res_groups_privilege_red" model="res.groups.privilege">
+        <field name="name">Real Estate Development</field>
+        <field name="sequence">10</field>
+        <field name="category_id" ref="module_category_red"/>
+    </record>
+
+    <record id="group_red_user" model="res.groups">
+        <field name="name">Project Engineer</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_red"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Follows projects, contracts and site documents; can review on behalf of the consultant.</field>
+    </record>
+
+    <record id="group_red_manager" model="res.groups">
+        <field name="name">Management</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_red"/>
+        <field name="implied_ids" eval="[(4, ref('group_red_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Approves payment certificates and variation orders, manages contracts and budgets.</field>
+    </record>
+
+    <data noupdate="1">
+        <record id="rule_red_project_company" model="ir.rule">
+            <field name="name">Development project: multi-company</field>
+            <field name="model_id" ref="model_red_project"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_red_contract_company" model="ir.rule">
+            <field name="name">Development contract: multi-company</field>
+            <field name="model_id" ref="model_red_contract"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_red_certificate_company" model="ir.rule">
+            <field name="name">Payment certificate: multi-company</field>
+            <field name="model_id" ref="model_red_payment_certificate"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>

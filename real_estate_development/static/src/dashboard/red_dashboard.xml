@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="real_estate_development.Dashboard">
+        <div class="o_action o_red_dash_action">
+        <Layout display="{ controlPanel: {} }">
+            <t t-set-slot="layout-buttons">
+                <button t-if="state.data and state.data.is_manager" class="btn btn-primary me-2" t-on-click="() => this.newProject()">
+                    <i class="fa fa-plus me-1"/>New Project
+                </button>
+                <button class="btn btn-secondary" t-on-click="() => this.load()" title="Refresh">
+                    <i t-attf-class="fa fa-refresh #{state.loading ? 'fa-spin' : ''}"/>
+                </button>
+            </t>
+            <div class="o_red_dash">
+                <t t-if="!state.data">
+                    <div class="o_red_dash_loading"><i class="fa fa-circle-o-notch fa-spin fa-2x"/></div>
+                </t>
+                <t t-else="">
+                    <t t-set="d" t-value="state.data"/>
+                    <t t-set="k" t-value="d.kpis"/>
+
+                    <section class="o_red_dash_hero">
+                        <div>
+                            <span class="o_red_dash_eyebrow" t-esc="d.company"/>
+                            <h1><t t-esc="greeting"/>, <t t-esc="d.user"/></h1>
+                            <p>
+                                <t t-if="k.approvals"><b t-esc="k.approvals"/> approvals are waiting for you</t>
+                                <t t-else="">No approval is waiting for you</t>
+                                <t t-if="k.delayed"> · <b t-esc="k.delayed"/> projects behind schedule</t>.
+                            </p>
+                        </div>
+                        <div class="o_red_dash_hero_figs">
+                            <div><b t-esc="k.projects"/><span>Active projects</span></div>
+                            <div><b t-esc="k.construction"/><span>Under construction</span></div>
+                            <div><b t-esc="compact(k.budget)"/><span>Portfolio budget</span></div>
+                        </div>
+                    </section>
+
+                    <section class="o_red_dash_kpis">
+                        <button class="o_red_dash_kpi" t-on-click="() => this.open('real_estate_development.action_red_contract')">
+                            <span class="o_red_dash_kpi_icon o_red_c_indigo"><i class="fa fa-handshake-o"/></span>
+                            <span class="o_red_dash_kpi_label">Contracted</span>
+                            <span class="o_red_dash_kpi_value" t-esc="format(k.contracted)"/>
+                            <div class="o_red_dash_meter"><span t-attf-style="width: #{percent(k.contracted, k.budget)}%"/></div>
+                            <span class="o_red_dash_kpi_sub"><t t-esc="percent(k.contracted, k.budget)"/>% of budget committed</span>
+                        </button>
+                        <button class="o_red_dash_kpi" t-on-click="() => this.open('real_estate_development.action_red_certificate')">
+                            <span class="o_red_dash_kpi_icon o_red_c_cyan"><i class="fa fa-check-square-o"/></span>
+                            <span class="o_red_dash_kpi_label">Certified work</span>
+                            <span class="o_red_dash_kpi_value" t-esc="format(k.certified)"/>
+                            <div class="o_red_dash_meter"><span t-attf-style="width: #{percent(k.certified, k.contracted)}%"/></div>
+                            <span class="o_red_dash_kpi_sub">Paid <t t-esc="format(k.paid)"/></span>
+                        </button>
+                        <button t-attf-class="o_red_dash_kpi #{k.approvals ? 'o_red_dash_alert' : ''}"
+                                t-on-click="() => this.open('real_estate_development.action_red_certificate_to_approve')">
+                            <span class="o_red_dash_kpi_icon o_red_c_amber"><i class="fa fa-gavel"/></span>
+                            <span class="o_red_dash_kpi_label">Awaiting approval</span>
+                            <span class="o_red_dash_kpi_value" t-esc="k.approvals"/>
+                            <span class="o_red_dash_kpi_sub"><t t-esc="k.consultant_queue"/> still with the consultant</span>
+                        </button>
+                        <button t-attf-class="o_red_dash_kpi #{k.ncr_overdue ? 'o_red_dash_alert' : ''}"
+                                t-on-click="() => this.open('real_estate_development.action_red_ncr')">
+                            <span class="o_red_dash_kpi_icon o_red_c_red"><i class="fa fa-exclamation-triangle"/></span>
+                            <span class="o_red_dash_kpi_label">Open NCRs</span>
+                            <span class="o_red_dash_kpi_value" t-esc="k.ncr_open"/>
+                            <span class="o_red_dash_kpi_sub"><t t-esc="k.ncr_overdue"/> overdue</span>
+                        </button>
+                        <button class="o_red_dash_kpi" t-on-click="() => this.open('real_estate_development.action_red_unit')">
+                            <span class="o_red_dash_kpi_icon o_red_c_green"><i class="fa fa-key"/></span>
+                            <span class="o_red_dash_kpi_label">Units sold</span>
+                            <span class="o_red_dash_kpi_value"><t t-esc="k.units_sold"/><small> / <t t-esc="k.units"/></small></span>
+                            <div class="o_red_dash_meter o_red_green"><span t-attf-style="width: #{percent(k.units_sold, k.units)}%"/></div>
+                            <span class="o_red_dash_kpi_sub">Sales <t t-esc="format(k.sales)"/></span>
+                        </button>
+                    </section>
+
+                    <div class="o_red_dash_grid">
+                        <section class="o_red_dash_card o_red_dash_projects">
+                            <header>
+                                <h3>Projects progress</h3>
+                                <div class="btn-group btn-group-sm">
+                                    <button t-attf-class="btn #{state.filter === 'all' ? 'btn-dark' : 'btn-light'}" t-on-click="() => this.setFilter('all')">All</button>
+                                    <button t-attf-class="btn #{state.filter === 'late' ? 'btn-dark' : 'btn-light'}" t-on-click="() => this.setFilter('late')">Behind schedule</button>
+                                </div>
+                            </header>
+                            <div t-if="!projects.length" class="o_red_dash_empty">No project to show.</div>
+                            <div t-foreach="projects" t-as="p" t-key="p.id" class="o_red_dash_project" t-on-click="() => this.openRecord('red.project', p.id)">
+                                <img t-if="p.has_image" t-attf-src="/web/image/red.project/#{p.id}/image_512" class="o_red_dash_thumb" alt=""/>
+                                <span t-else="" class="o_red_dash_thumb o_red_dash_thumb_empty"><i class="fa fa-building"/></span>
+                                <div class="o_red_dash_project_main">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <span class="fw-bold text-truncate"><t t-esc="p.name"/></span>
+                                        <span t-attf-class="o_red_dash_status o_red_s_#{p.status}" t-esc="p.status_label"/>
+                                    </div>
+                                    <div class="small text-muted text-truncate">
+                                        <t t-esc="p.code"/> · <t t-esc="p.state"/><t t-if="p.city"> · <t t-esc="p.city"/></t> · <t t-esc="p.manager"/>
+                                    </div>
+                                    <div class="o_red_dash_dual" t-att-title="'Actual ' + p.progress + '% / Planned ' + p.planned + '%'">
+                                        <span class="o_red_dash_dual_actual" t-attf-style="width: #{p.progress}%"/>
+                                        <span class="o_red_dash_dual_plan" t-attf-style="inset-inline-start: #{p.planned}%"/>
+                                    </div>
+                                    <div class="d-flex justify-content-between small">
+                                        <span><b t-esc="p.progress"/>% actual · <t t-esc="p.planned"/>% planned</span>
+                                        <span class="text-muted">Certified <t t-esc="compact(p.certified)"/> / <t t-esc="compact(p.budget)"/></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="o_red_dash_card">
+                            <header><h3>Approvals queue</h3></header>
+                            <div t-if="!d.approvals.length" class="o_red_dash_empty">
+                                <i class="fa fa-check-circle fa-2x text-success d-block mb-2"/>Nothing to approve.
+                            </div>
+                            <button t-foreach="d.approvals" t-as="a" t-key="a.model + a.id" class="o_red_dash_approval" t-on-click="() => this.openRecord(a.model, a.id)">
+                                <span class="o_red_dash_approval_icon"><i t-attf-class="fa #{a.icon}"/></span>
+                                <span class="flex-grow-1 text-start overflow-hidden">
+                                    <span class="d-block fw-semibold text-truncate"><t t-esc="a.kind"/> <t t-esc="a.name"/></span>
+                                    <span class="d-block small text-muted text-truncate"><t t-esc="a.project"/> · <t t-esc="a.partner"/></span>
+                                </span>
+                                <span t-if="a.amount !== null" class="fw-bold text-nowrap" t-esc="format(a.amount)"/>
+                                <span t-else="" class="badge text-bg-warning">New</span>
+                            </button>
+                        </section>
+
+                        <section class="o_red_dash_card">
+                            <header><h3>Certified per month</h3></header>
+                            <div class="o_red_dash_bars">
+                                <div t-foreach="d.monthly" t-as="m" t-key="m_index" class="o_red_dash_bar">
+                                    <span class="o_red_dash_bar_val" t-esc="compact(m.value)"/>
+                                    <div class="o_red_dash_bar_track"><span t-att-style="barStyle(m.value)"/></div>
+                                    <span class="o_red_dash_bar_label" t-esc="m.label"/>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="o_red_dash_card">
+                            <header><h3>Portfolio by stage</h3></header>
+                            <div class="o_red_dash_stack">
+                                <t t-foreach="d.stages" t-as="s" t-key="s.code">
+                                    <span t-if="s.count" t-attf-class="o_red_st_#{s.code}" t-att-style="stageStyle(s.count)" t-att-title="s.label"/>
+                                </t>
+                            </div>
+                            <ul class="o_red_dash_legend">
+                                <li t-foreach="d.stages" t-as="s" t-key="s.code">
+                                    <i t-attf-class="o_red_st_#{s.code}"/><t t-esc="s.label"/><b t-esc="s.count"/>
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+
+                    <section class="o_red_dash_tiles">
+                        <button t-foreach="tiles" t-as="t" t-key="t.action" class="o_red_dash_tile" t-on-click="() => this.open(t.action)">
+                            <i t-attf-class="fa #{t.icon}"/>
+                            <span t-esc="t.label"/>
+                        </button>
+                    </section>
+                </t>
+            </div>
+        </Layout>
+        </div>
+    </t>
+</templates>
